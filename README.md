@@ -15,10 +15,10 @@
 ```
  ███████╗ █████╗ ██╗████████╗███████╗ ██████╗
  ██╔════╝██╔══██╗██║╚══██╔══╝██╔════╝██╔════╝      static export · 183 files
- ███████╗███████║██║   ██║   █████╗  ██║           0 servers · 0 build steps
- ╚════██║██╔══██║██║   ██║   ██╔══╝  ██║           React 19 · Geist · Pages
- ███████║██║  ██║██║   ██║   ███████╗╚██████╗
- ╚══════╝╚═╝  ╚═╝╚═╝   ╚═╝   ╚══════╝ ╚═════╝      swipe up to unlock ↑
+ ██████╗ ███████║██║   ██║   █████╗  ██║           0 servers · 0 build steps
+ ╚════██╗██╔══██║██║   ██║   ██╔══╝  ██║           React 19 · Geist · Pages
+ ██████╔╝██║  ██║██║   ██║   ███████╗╚██████╗
+ ╚═════╝ ╚═╝  ╚═╝╚═╝   ╚═╝   ╚══════╝ ╚═════╝      swipe up to unlock ↑
 ```
 
 These are the field notes from one tuning pass. The site already looked good. This pass made it *behave*: no

@@ -1,0 +1,64 @@
+@font-face { font-family: 'Geist'; src: url('../next/static/media/22a5144ee8d83bca-s.p.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Geist Mono'; src: url('../next/static/media/7d4881bb7e1bf84d-s.p.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root { --ink: #161512; --muted: #6f6c64; --ground: #f6f5f1; --line: #e4e2da; --accent: #b8931f; color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-snap-type: y mandatory; scroll-padding-top: 0; background: var(--ground); }
+@media (max-width: 700px), (max-height: 620px) { html { scroll-snap-type: y proximity; } }
+body { margin: 0; color: var(--ink); background: var(--ground); font: 400 17px/1.5 'Geist', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+
+.top {
+  position: fixed; inset: 0 0 auto; z-index: 10; height: 56px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 max(20px, env(safe-area-inset-left)); background: rgba(246, 245, 241, 0.72);
+  backdrop-filter: blur(16px) saturate(1.6); -webkit-backdrop-filter: blur(16px) saturate(1.6); border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+.brand { display: flex; align-items: center; gap: 9px; text-decoration: none; font-weight: 600; font-size: 15px; }
+.brand img { display: block; }
+.brand em { font-style: normal; font-weight: 400; color: var(--muted); padding-left: 9px; border-left: 1px solid var(--line); }
+.top nav { display: flex; gap: 22px; font-size: 14px; }
+.top nav a { text-decoration: none; color: var(--muted); transition: color 0.2s; }
+.top nav a:hover { color: var(--ink); }
+.progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); transform-origin: left; }
+
+.scene {
+  min-height: 100svh; scroll-snap-align: start; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); align-items: center; gap: clamp(32px, 4.5vw, 72px);
+  max-width: 1400px; margin: 0 auto; padding: 96px clamp(20px, 5vw, 64px) 56px;
+}
+.scene[data-side='right'] { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
+.scene[data-side='right'] .copy { order: 2; }
+.copy { max-width: 440px; }
+.num { display: block; margin-bottom: 18px; font: 500 13px/1 'Geist Mono', ui-monospace, monospace; color: var(--accent); }
+.copy h2 { margin: 0; font-size: clamp(40px, 4.6vw, 62px); line-height: 1.04; font-weight: 300; letter-spacing: -0.035em; text-wrap: balance; }
+.copy p { margin: 22px 0 0; font-size: 20px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+.pic { min-width: 0; }
+
+/* Scroll-in: text rises 26px, 80ms apart; the stage rises 56px from 0.965 */
+.copy > * { opacity: 0; transform: translateY(26px); transition: opacity 0.7s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.copy > :nth-child(2) { transition-delay: 0.08s; }
+.copy > :nth-child(3) { transition-delay: 0.16s; }
+.copy > :nth-child(4) { transition-delay: 0.24s; }
+.pic { opacity: 0; transform: translateY(56px) scale(0.965); transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.scene[data-in] .copy > *, .scene[data-in] .pic { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .copy > *, .pic { opacity: 1; transform: none; transition: none; }
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+.btn { display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 12px; text-decoration: none; font-size: 15px; font-weight: 500; background: #fff; box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgba(0, 0, 0, 0.04); transition: background 0.2s, transform 0.2s; }
+.btn:hover { background: #fbfaf6; }
+.btn--primary { background: #111; color: #fff; box-shadow: none; }
+.btn--primary:hover { background: #2a2925; }
+
+.foot { max-width: 1400px; margin: 0 auto; padding: 28px clamp(20px, 5vw, 64px) 40px; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+.foot a { color: var(--ink); }
+
+@media (max-width: 860px) {
+  .scene, .scene[data-side='right'] { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 88px 16px 40px; align-content: center; }
+  .scene[data-side='right'] .copy { order: 0; }
+  .copy h2 { font-size: clamp(34px, 9vw, 46px); }
+  .copy p { font-size: 17px; margin-top: 14px; }
+  .num { margin-bottom: 12px; }
+  .top nav { gap: 14px; font-size: 13px; }
+  .brand em { display: none; }
+}

@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5aitec — field notes</title>
+<meta name="description" content="Field notes on tuning the 5aitec portfolio: hydration, aspect ratio, window scaling, loading and shipping, with every number measured.">
+<meta property="og:image" content="https://saitec.github.io/5aitec/making-of/media/aspect-before-after.jpg">
+<link rel="icon" href="../../brand/5aitec-icon-192.png">
+<link rel="preload" href="../../next/static/media/22a5144ee8d83bca-s.p.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Geist;src:url(../../next/static/media/22a5144ee8d83bca-s.p.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Geist Mono';src:url(../../next/static/media/7d4881bb7e1bf84d-s.p.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--ink:#161512;--muted:#6f6c64;--ground:#f6f5f1;--line:#e4e2da;--accent:#b8931f;--code:#11110f}
+*{box-sizing:border-box}html{background:var(--ground);scroll-padding-top:72px}
+body{margin:0;color:var(--ink);font:400 17px/1.65 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.top{position:sticky;top:0;z-index:5;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:rgba(246,245,241,.78);backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16px) saturate(1.6);border-bottom:1px solid rgba(0,0,0,.06)}
+.top a{color:inherit;text-decoration:none}.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px}.brand em{font-style:normal;font-weight:400;color:var(--muted);padding-left:9px;border-left:1px solid var(--line)}
+.top nav{display:flex;gap:20px;font-size:14px}.top nav a{color:var(--muted)}.top nav a:hover{color:var(--ink)}
+article{max-width:860px;margin:0 auto;padding:56px 24px 96px}
+h1{font-size:64px;font-weight:300;letter-spacing:-.04em;line-height:1.02;margin:24px 0 8px}
+h2{font-size:34px;font-weight:350;letter-spacing:-.025em;line-height:1.15;margin:72px 0 18px}
+p,li{color:#2b2a26}p b,strong{font-weight:600;color:var(--ink)}
+a{color:var(--ink);text-decoration-color:var(--accent);text-underline-offset:3px}
+hr{border:0;border-top:1px solid var(--line);margin:56px 0}
+img{max-width:100%;height:auto;border-radius:14px}
+pre{background:var(--code);color:#e8e6df;padding:18px 20px;border-radius:14px;overflow:auto;font:13px/1.55 'Geist Mono',ui-monospace,monospace;margin:22px 0}
+code{font-family:'Geist Mono',ui-monospace,monospace;font-size:.86em}
+:not(pre)>code{background:#ebe9e2;padding:.12em .38em;border-radius:6px}
+table{border-collapse:collapse;width:100%;margin:22px 0;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600}
+td img{border-radius:10px}
+sub{color:var(--muted);font-size:13px}
+.lang-diff .add{color:#7fd39b}
+@media (max-width:700px){h1{font-size:44px}h2{font-size:27px}pre{font-size:11px;padding:14px}body{font-size:16px}.brand em{display:none}.top nav{gap:12px;font-size:13px}}
+</style></head><body>
+<header class="top"><a class="brand" href="../"><img src="../../brand/5aitec-icon-192.png" width="22" height="22" alt="" style="border-radius:0"><span>5aitec</span><em>Field notes</em></a>
+<nav><a href="../../">Live site</a><a href="../">Making of</a><a href="https://github.com/saitec/5aitec">GitHub</a></nav></header>
+<article><p align="center">
+  <img src="../media/scene-boot.gif" width="640" alt="The 5aitec desktop unlocking while a phone beside it receives a notification" />
+</p><h1 align="center">5aitec</h1><p align="center">
+  <b>A portfolio that boots like a phone.</b><br/>
+  A static Next.js export dressed as an operating system: lock screen, desktop, dock, apps.<br/><br/>
+  <a href="../../">Live site</a> ·
+  <a href="../">The making of</a> ·
+  <a href="./">Field notes</a>
+</p><pre><code> ███████╗ █████╗ ██╗████████╗███████╗ ██████╗
+ ██╔════╝██╔══██╗██║╚══██╔══╝██╔════╝██╔════╝      static export · 183 files
+ ███████╗███████║██║   ██║   █████╗  ██║           0 servers · 0 build steps
+ ╚════██║██╔══██║██║   ██║   ██╔══╝  ██║           React 19 · Geist · Pages
+ ███████║██║  ██║██║   ██║   ███████╗╚██████╗
+ ╚══════╝╚═╝  ╚═╝╚═╝   ╚═╝   ╚══════╝ ╚═════╝      swipe up to unlock ↑
+</code></pre>
+<p>These are the field notes from one tuning pass. The site already looked good. This pass made it <em>behave</em>: no
+redraw after load, the right crop on every screen, windows that use a big monitor, and a first frame that is
+already black. Every number below was measured. The method is in <a href="#9-how-the-numbers-were-measured">How the numbers were measured</a>.</p>
+<hr>
+<h2 id="contents">Contents</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="#0-the-tour">0. The tour</a></td>
+<td><a href="#6-windows-that-grow-with-big-screens">6. Windows that grow</a></td>
+</tr>
+<tr>
+<td><a href="#1-anatomy-of-a-static-os">1. Anatomy of a static OS</a></td>
+<td><a href="#7-smooth-from-the-first-frame">7. Smooth from the first frame</a></td>
+</tr>
+<tr>
+<td><a href="#2-react-threw-the-page-away">2. React threw the page away</a></td>
+<td><a href="#8-shipping-183-files-with-no-cli">8. Shipping with no CLI</a></td>
+</tr>
+<tr>
+<td><a href="#3-three-tiny-lies-in-the-html">3. Three tiny lies in the HTML</a></td>
+<td><a href="#9-how-the-numbers-were-measured">9. How the numbers were measured</a></td>
+</tr>
+<tr>
+<td><a href="#4-the-calendar-that-froze-at-export">4. The calendar that froze</a></td>
+<td><a href="#10-known-limits">10. Known limits</a></td>
+</tr>
+<tr>
+<td><a href="#5-portrait-photo-landscape-screen">5. Portrait photo, landscape screen</a></td>
+<td><a href="#11-run-it-deploy-it-read-the-tree">11. Run it, deploy it, read the tree</a></td>
+</tr>
+<tr>
+<td></td>
+<td><a href="#12-how-the-making-of-page-works">12. How the making-of page works</a></td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="0-the-tour">0. The tour</h2>
+<table>
+<tr>
+<td width="68%"><img src="../media/desktop-tour.gif" alt="Desktop: lock screen, swipe up, desktop, Photos opens" /></td>
+<td width="32%"><img src="../media/phone-tour.gif" alt="Phone: lock screen with notifications, swipe up to the home screen" /></td>
+</tr>
+<tr>
+<td><sub>Desktop at 1440 × 900: the lock screen, a swipe up, the desktop, then Photos from the dock.</sub></td>
+<td><sub>Phone at 390 × 844: notifications land, a swipe up, the home screen.</sub></td>
+</tr>
+</table><p>Both recordings are the live GitHub Pages build, captured frame by frame with the Chrome DevTools screencast,
+not a screen recorder. More on that in section 9.</p>
+<hr>
+<h2 id="1-anatomy-of-a-static-os">1. Anatomy of a static OS</h2>
+<p>The whole site is a Next.js App Router page, exported once and then served as plain files. There is no server
+and no build step in this repo. The HTML holds a server-rendered snapshot of the desktop. The JavaScript then
+<em>hydrates</em> it: React walks the existing DOM, attaches its event handlers, and from then on owns the page.</p>
+<pre><code>  request ─▶ index.html ──────────────────────────────────────────────────────────────┐
+               │  &lt;head&gt;   fonts · polish.css · meta                                   │
+               │  &lt;body&gt;   SSR snapshot of the desktop shell        (what you see)     │
+               │           self.__next_f.push([...])  RSC payload   (what React reads)  │
+               ▼                                                                       │
+          main-app.js ─▶ React 19 hydrateRoot(document)                                │
+               │                                                                       │
+               ├─ DOM == what React would render?  ── yes ─▶  attach handlers. done.   │
+               │                                                                       │
+               └─ no ─▶ error #418 ─▶ throw the DOM away ─▶ render again on the client ─┘
+                                        (a full redraw, after first paint)
+</code></pre>
+<p>That last branch is the one that matters. Hydration is a contract: the bytes the server wrote must match, node for
+node, what React renders on its first pass in the browser. Break it anywhere and React 19 does not patch the
+difference. It discards the server HTML for that boundary and renders from scratch. For a page whose root is one
+big client component, &quot;that boundary&quot; is the whole desktop.</p>
+<hr>
+<h2 id="2-react-threw-the-page-away">2. React threw the page away</h2>
+<p align="center"><img src="../media/scene-hydration.gif" width="560" alt="A performance timeline: HTML, hydrate, then a red re-render bar after error #418" /></p><p>Here is the original export loading at 1440 × 900, median of five cold loads:</p>
+<pre><code> 0 ms        40          80          120         160
+ ├───────────┼───────────┼───────────┼───────────┤
+ HTML     ███████████████████████▌                         first paint at 76 ms
+ Hydrate                         ██████████▌               
+ #418                                      ▲  110 ms       &quot;Minified React error #418&quot;
+ Re-render                                 █████████▌      largest paint at 140 ms
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Original export, desktop</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>First contentful paint</td>
+<td>76 ms</td>
+</tr>
+<tr>
+<td>React error #418</td>
+<td>110 ms after navigation</td>
+</tr>
+<tr>
+<td>Largest contentful paint</td>
+<td>140 ms</td>
+</tr>
+<tr>
+<td>Elements removed from the DOM after load</td>
+<td><strong>180 of 219</strong></td>
+</tr>
+</tbody></table>
+<p>180 of 219 elements were thrown away and rebuilt, about 30 ms after the page had already painted. On a fast Mac
+you see a flicker. On a slow phone you see the lock screen arrive twice. Animations restart too, because the nodes
+they were running on no longer exist.</p>
+<p>After the fix, same machine, same method:</p>
+<table>
+<thead>
+<tr>
+<th>Fixed build, desktop</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>First contentful paint</td>
+<td>84 ms</td>
+</tr>
+<tr>
+<td>Largest contentful paint</td>
+<td>84 ms, the same frame</td>
+</tr>
+<tr>
+<td>Console errors</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>Elements removed after load</td>
+<td>1, the date script removing itself (section 4)</td>
+</tr>
+</tbody></table>
+<p>The largest paint now <em>is</em> the first paint. Nothing is redrawn.</p>
+<hr>
+<h2 id="3-three-tiny-lies-in-the-html">3. Three tiny lies in the HTML</h2>
+<p>React&#39;s error #418 means &quot;the server HTML didn&#39;t match&quot;. It does not tell you where. To find out, I put a
+<code>MutationObserver</code> on the document before any script ran, and added a temporary log inside React&#39;s hydration
+mismatch path (the minified function that throws #418), printing the DOM node it was looking at. Three culprits
+came out, each enough on its own to fail the page.</p>
+<p><strong>Lie 1: the <code>&lt;html&gt;</code> tag lost its classes.</strong> Next.js puts the font variables and base classes on <code>&lt;html&gt;</code>.
+The export had dropped them, so the root element differed before React reached a single child.</p>
+<pre><code class="language-diff">- &lt;html lang=&quot;en&quot;&gt;
++ &lt;html lang=&quot;en&quot; class=&quot;__variable_8eaea4 __variable_8c25df h-full antialiased&quot;&gt;
+</code></pre>
+<p><strong>Lie 2: a newline.</strong> The export left whitespace between <code>&lt;body&gt;</code> and the first element. In the DOM that is a
+text node, <code>&quot;\n&quot;</code>. React expected an element there and got text.</p>
+<pre><code class="language-diff">- &lt;body class=&quot;h-full&quot;&gt;⏎
+-   &lt;div hidden=&quot;&quot;&gt;
++ &lt;body class=&quot;h-full&quot;&gt;&lt;div hidden=&quot;&quot;&gt;
+</code></pre>
+<p>Head tags (<code>&lt;meta&gt;</code>, <code>&lt;link&gt;</code>) had also ended up inside <code>&lt;body&gt;</code>, so the shell was rebuilt as a proper
+<code>&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;…&lt;/head&gt;&lt;body&gt;</code> with nothing stray between the tags.</p>
+<p><strong>Lie 3: the date.</strong> The dock&#39;s Calendar icon is rendered on the server. The server rendered it on export day,
+so the HTML said <code>Tue 27</code> forever, and React in the browser rendered <em>today</em>.</p>
+<pre><code class="language-diff">- &lt;span&gt;Tue&lt;/span&gt;&lt;span&gt;27&lt;/span&gt;
++ &lt;span&gt;Wed&lt;/span&gt;&lt;span&gt;16&lt;/span&gt;        ← whatever today is, on the reader&#39;s clock
+</code></pre>
+<p>That one gets its own section, because you can&#39;t fix a date by editing the HTML once.</p>
+<pre><code>   server HTML              first client render           result
+  ┌──────────────────┐     ┌──────────────────┐
+  │ &lt;html lang=en&gt;   │  ≠  │ &lt;html class=…&gt;   │   ─┐
+  │ &lt;body&gt;⏎&lt;div&gt;     │  ≠  │ &lt;body&gt;&lt;div&gt;      │   ─┼─▶  any one ≠  ─▶  #418  ─▶  redraw
+  │ Tue 27           │  ≠  │ Wed 16           │   ─┘
+  └──────────────────┘     └──────────────────┘
+</code></pre>
+<hr>
+<h2 id="4-the-calendar-that-froze-at-export">4. The calendar that froze at export</h2>
+<p align="center"><img src="../media/scene-calendar.gif" width="560" alt="A code card streams in eight lines, then the dock's calendar icon rolls from Tue 27 to today" /></p><p>The fix is a tiny inline script placed <em>before</em> the first Next.js script tag. It runs while the parser is still
+reading the HTML, after the dock exists in the DOM and before React starts. It writes today&#39;s weekday and date into
+the icon&#39;s two spans, so by the time React compares, the server HTML already says today:</p>
+<pre><code class="language-js">(function () {
+  try {
+    var d = new Date(),
+        w = d.toLocaleDateString(void 0, { weekday: &quot;short&quot; }),
+        n = String(d.getDate());
+    document.querySelectorAll(&#39;span[style*=&quot;18cqw&quot;]&#39;).forEach(function (s) {
+      s.textContent = w;
+      var x = s.nextElementSibling;
+      if (x) x.textContent = n;
+    });
+  } catch (e) {}
+  var c = document.currentScript;
+  c &amp;&amp; c.remove();                       // leave no trace for hydration to trip on
+})();
+</code></pre>
+<p>Three details make it work:</p>
+<ul>
+<li><strong>Selector.</strong> The weekday span is the only one sized with <code>18cqw</code> (container-query width) in an inline style,
+so <code>span[style*=&quot;18cqw&quot;]</code> finds every Calendar icon, on the desktop dock and the phone home screen, without
+touching the bundle.</li>
+<li><strong>Same locale call.</strong> It uses the same <code>toLocaleDateString</code> options the component uses, so the text is
+byte-identical to what React will render.</li>
+<li><strong>It deletes itself.</strong> A <code>&lt;script&gt;</code> left in <code>&lt;body&gt;</code> is one more node React doesn&#39;t expect. So it removes
+itself. That is the one removed element in the &quot;after&quot; table.</li>
+</ul>
+<hr>
+<h2 id="5-portrait-photo-landscape-screen">5. Portrait photo, landscape screen</h2>
+<p>The lock screen hero is a 2:3 portrait. The app drew it with <code>object-fit: cover</code>, which is right on a phone and
+wrong on a 16:10 laptop. There, cover scales the photo to the full width and crops away two thirds of its height,
+cutting through the face.</p>
+<p align="center"><img src="../media/aspect-before-after.jpg" width="820" alt="Before: the portrait is cropped at the face. After: the whole portrait on black" /></p>
+<p align="center"><sub>Left: the original at 1440 × 900. Right: the fixed build.</sub></p><pre><code>  phone 390 × 844 (≈ 0.46)            laptop 1440 × 900 (1.6)
+  ┌───────────┐                      ┌───────────────────────────────┐
+  │ ┌───────┐ │  cover: fills,       │            ┌───────┐          │  contain: whole
+  │ │  2:3  │ │  trims the sides     │   black    │  2:3  │  black   │  portrait, anchored
+  │ │ photo │ │                      │            │ photo │          │  to the bottom edge
+  │ └───────┘ │                      └────────────┴───────┴──────────┘
+  └───────────┘
+              aspect &lt; 4/5  ─────────────▶  aspect ≥ 4/5
+</code></pre>
+<p>The switch is one media query on the viewport&#39;s aspect ratio, not its width, because what matters is the shape
+of the screen:</p>
+<pre><code class="language-css">img[src$=&quot;media/hero.jpg&quot;] { background: #000; object-position: 50% 30%; }
+
+@media (min-aspect-ratio: 4/5) {
+  img[src$=&quot;media/hero.jpg&quot;] { object-fit: contain; object-position: 50% 100%; }
+}
+</code></pre>
+<p>Why 4/5? Below it (phones, a narrow window) cover only trims a little from the sides. Above it, cover starts
+eating the head. Anchoring to <code>50% 100%</code> sits the shoulders on the bottom edge, the way the photo was shot, and
+the black bars blend into the photo&#39;s own black background. The attribute selector targets the image from
+outside the bundle, so the compiled app code didn&#39;t change for this.</p>
+<hr>
+<h2 id="6-windows-that-grow-with-big-screens">6. Windows that grow with big screens</h2>
+<p align="center"><img src="../media/scene-scale.gif" width="560" alt="The Photos window grows from 950 by 589 to 1216 by 764, with the code change below it" /></p><p>App windows are sized for a 1440 × 900 desktop and then scaled. The page chunk computes the factor like this:</p>
+<pre><code class="language-js">k     = Math.min(innerWidth / 1440, innerHeight / 900)
+scale = Math.min(1.25, Math.max(1, 1.1 * k))     // before
+scale = Math.min(1.6,  Math.max(1, 1.1 * k))     // after: one constant in page-f1f8514f23d6de34.js
+</code></pre>
+<p>The 1.25 cap meant every screen bigger than about 1640 × 1020 got the same window. On a 27-inch display, Photos was a
+postcard in the middle of a billboard.</p>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>k</th>
+<th>1.1 × k</th>
+<th>Scale before</th>
+<th>Scale after</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1280 × 800</td>
+<td>0.89</td>
+<td>0.98</td>
+<td>1.00</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td>1440 × 900</td>
+<td>1.00</td>
+<td>1.10</td>
+<td>1.10</td>
+<td>1.10</td>
+</tr>
+<tr>
+<td>1920 × 1080</td>
+<td>1.20</td>
+<td>1.32</td>
+<td><strong>1.25</strong></td>
+<td>1.32</td>
+</tr>
+<tr>
+<td>2560 × 1440</td>
+<td>1.60</td>
+<td>1.76</td>
+<td><strong>1.25</strong></td>
+<td><strong>1.60</strong></td>
+</tr>
+<tr>
+<td>3840 × 2160</td>
+<td>2.40</td>
+<td>2.64</td>
+<td><strong>1.25</strong></td>
+<td><strong>1.60</strong></td>
+</tr>
+</tbody></table>
+<p>Laptops are unchanged. Measured on a 2560 × 1440 viewport, the Photos window went from <strong>950 × 589 to
+1216 × 764</strong>, 28% wider. That&#39;s exactly 1.6 ÷ 1.25.</p>
+<p align="center"><img src="../media/scale-before-after.jpg" width="820" alt="Photos window on a 2560 by 1440 screen, before and after" /></p><p>The cap still exists on purpose. Past 1.6, a 1440-designed window starts to look like a zoomed screenshot rather
+than an app.</p>
+<hr>
+<h2 id="7-smooth-from-the-first-frame">7. Smooth from the first frame</h2>
+<p>Hydration was the big one. The rest is a handful of small things that each remove one ugly frame. They all live
+in <a href="https://github.com/saitec/5aitec/blob/main/polish.css"><code>polish.css</code></a>, which loads <em>after</em> the app&#39;s stylesheet, so it wins without touching the bundle.</p>
+<pre><code> live waterfall, saitec.github.io/5aitec, desktop, median of 5 cold loads (ms)
+
+ 0         100        200        300        400        500        600
+ ├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼───
+ index.html ███████████▌                                                 0 – 115
+ Geist.woff2           █████▌               preload in &lt;head&gt;            117 – 172
+ polish.css            ███████▊                                          117 – 194
+ hero.jpg              ██████████▊                                       117 – 224
+                                  ┆ first paint 280 · largest paint 296
+ page.js                          ┆ ████                                 296 – 336
+ desktop.mp4                      ┆      ██████████████████████████▌     355 – 621
+ desktop.jpg  (poster)            ┆       ████▌                          361 – 406
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Fix</th>
+<th>What it removes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>html, body { background: #000 }</code> and <code>color-scheme: dark</code></td>
+<td>The white frame between navigation and the first stylesheet. The page is black from byte one.</td>
+</tr>
+<tr>
+<td><code>&lt;link rel=&quot;preload&quot;&gt;</code> for the Geist woff2</td>
+<td>A fallback-font flash. The font arrives by 172 ms, before first paint at 280 ms.</td>
+</tr>
+<tr>
+<td>Video wallpapers get their own still as a CSS background</td>
+<td>A black rectangle while the MP4 buffers. The still covers it until frames decode.</td>
+</tr>
+<tr>
+<td><code>hero-in</code>: scale 1.04 → 1, no opacity</td>
+<td>A hard pop-in of the portrait, without ghosting (below).</td>
+</tr>
+<tr>
+<td><code>max-width: 100%</code> on media</td>
+<td>Sideways scroll from one oversized image on small screens.</td>
+</tr>
+<tr>
+<td><code>prefers-reduced-motion</code> block</td>
+<td>Motion for people who asked the OS for less of it.</td>
+</tr>
+<tr>
+<td>Viewport meta without <code>maximum-scale=1, user-scalable=no</code></td>
+<td>Blocked pinch zoom, an accessibility failure.</td>
+</tr>
+</tbody></table>
+<p><strong>The fade that wasn&#39;t.</strong> The first version of <code>hero-in</code> faded the portrait in from transparent. On phones that
+was a bug: the lock screen sits <em>over</em> the home screen, so for 900 ms you could see the app icons through
+Sai&#39;s face. The final animation is scale only. The portrait is opaque from its first frame and just settles.</p>
+<p>Live, on GitHub Pages, desktop: <strong>first paint 280 ms, largest paint 296 ms, 0 console errors</strong>. That&#39;s measured
+from this Mac over the network, so it includes the round trips that the local numbers in section 2 don&#39;t.</p>
+<hr>
+<h2 id="8-shipping-183-files-with-no-cli">8. Shipping 183 files with no CLI</h2>
+<p>The machine this was built on had no <code>gh</code> CLI, no stored Git credentials and no SSH key on GitHub. So the
+repository was filled the slow way, through GitHub&#39;s own web uploader, driven in the browser one folder at a
+time:</p>
+<pre><code>  local git (main, 183 files)
+        │
+        ├─▶ /upload/main            index.html · polish.css · README · .nojekyll · …   ─┐
+        ├─▶ /upload/main/brand      5 files                                             │
+        ├─▶ /upload/main/media/…    photos 52 · thumbs 52 · reels 32 · tours 10 · …     ├─ 13 commits
+        └─▶ /upload/main/next/…     chunks 11 · app 1 · css 1 · media 2                 │
+                                                                                         ─┘
+        ▼
+  GitHub API: git/trees/main?recursive=1  ──▶  compare blob SHAs with `git ls-files -s`
+        ▼
+  Settings ▸ Pages ▸ main / (root)  ──▶  ../../   (live within a minute)
+</code></pre>
+<p>The uploader has rules you only learn by hitting them:</p>
+<ul>
+<li><strong>Empty files are rejected.</strong> <code>.nojekyll</code> (which tells Pages to serve <code>_</code>-prefixed paths and skip Jekyll) had
+to get a one-line comment.</li>
+<li><strong>Fewer than 100 files per drop.</strong> Fine here: the largest folder has 52.</li>
+<li><strong>One folder per upload page.</strong> Subfolders mean separate commits, so the history reads &quot;Add files via upload&quot;
+thirteen times.</li>
+</ul>
+<p>Uploading in a browser is easy to get subtly wrong: a dropped file, a stale copy. So the last step checks it.
+Git names every file by the SHA-1 of its contents, and GitHub&#39;s tree API returns those same SHAs. Comparing the
+two lists proves the remote matches the local files byte for byte:</p>
+<pre><code class="language-python">remote = {e[&quot;path&quot;]: e[&quot;sha&quot;] for e in tree[&quot;tree&quot;] if e[&quot;type&quot;] == &quot;blob&quot;}
+
+local = {}
+for line in subprocess.check_output([&quot;git&quot;, &quot;ls-files&quot;, &quot;-s&quot;]).decode().splitlines():
+    meta, path = line.split(&quot;\t&quot;)              # &quot;100644 &lt;blob sha&gt; 0\t&lt;path&gt;&quot;
+    local[path] = meta.split()[1]
+
+print(&quot;remote&quot;, len(remote), &quot;local&quot;, len(local), &quot;truncated&quot;, tree.get(&quot;truncated&quot;))
+print(&quot;missing&quot;, [p for p in local if p not in remote])
+print(&quot;extra&quot;, [p for p in remote if p not in local])
+print(&quot;different&quot;, [p for p in local if p in remote and remote[p] != local[p]])
+</code></pre>
+<pre><code>remote 183 local 183 truncated False
+missing []
+extra []
+different []
+</code></pre>
+<hr>
+<h2 id="9-how-the-numbers-were-measured">9. How the numbers were measured</h2>
+<p>No number on this page is an estimate. Each comes from a script driving headless Chromium (Chrome for Testing,
+through <code>playwright-core</code>):</p>
+<ul>
+<li><strong>Before vs after.</strong> The original artifact HTML and the original page chunk were served from one folder, the
+fixed build from another, both by <code>python3 -m http.server</code> on the same Mac. Five cold loads each at 1440 × 900.
+Medians reported.</li>
+<li><strong>Removed elements.</strong> An init script installed a <code>MutationObserver</code> on <code>document.documentElement</code> before any
+page script ran, and counted every removed element plus its descendants.</li>
+<li><strong>Errors.</strong> <code>console.error</code> was wrapped in the same init script, with a <code>performance.now()</code> timestamp.</li>
+<li><strong>Paints.</strong> <code>PerformanceObserver</code> for <code>paint</code> (first contentful paint) and <code>largest-contentful-paint</code>.</li>
+<li><strong>Waterfall.</strong> <code>performance.getEntriesByType(&#39;resource&#39;)</code> on the live site, five cold loads, medians of start
+and <code>responseEnd</code>.</li>
+<li><strong>Window sizes.</strong> The Photos window&#39;s <code>getBoundingClientRect()</code> at a 2560 × 1440 viewport, both builds.</li>
+<li><strong>GIFs.</strong> <code>Page.startScreencast</code> over the Chrome DevTools Protocol, which emits a JPEG for every frame the
+compositor produces, with a timestamp. Those become an ffmpeg concat list with per-frame durations, then a GIF
+through <code>palettegen</code> / <code>paletteuse</code>. The timing in the GIFs is the page&#39;s own timing.</li>
+</ul>
+<hr>
+<h2 id="10-known-limits">10. Known limits</h2>
+<p>Honest list. None of these is hidden by the numbers above.</p>
+<ul>
+<li><strong>Phones still redraw once.</strong> The export contains only the desktop shell. A phone (iPhone user agent,
+390 × 844) gets the desktop HTML, then React renders the phone shell, and #418 fires. Measured live: 180
+elements replaced, largest paint 424 ms. The real fix is to choose the shell in CSS from the same markup, or to
+export a phone variant. Both need the app&#39;s source, which this repo doesn&#39;t have.</li>
+<li><strong>Backends are off.</strong> The Notes guestbook, the Camera &quot;randoms&quot; wall and meeting requests used Claude artifact
+storage. On Pages they show empty, and posting says &quot;unavailable&quot; until they&#39;re wired to a real backend.</li>
+<li><strong>No custom domain yet.</strong> 5aitec.com doesn&#39;t point here. Add it under Settings ▸ Pages and set the DNS. GitHub
+then writes the <code>CNAME</code> file.</li>
+</ul>
+<hr>
+<h2 id="11-run-it-deploy-it-read-the-tree">11. Run it, deploy it, read the tree</h2>
+<pre><code class="language-bash">python3 -m http.server 8798     # then open http://localhost:8798
+</code></pre>
+<p>All asset paths are relative, so the site works at a domain root or under a sub-path like <code>/5aitec/</code>. To deploy a
+fork: push everything (including <code>.nojekyll</code>), then Settings ▸ Pages ▸ <code>main</code> / root.</p>
+<pre><code>5aitec/
+├── index.html            the exported page: SSR shell + RSC payload + the inline date fix
+├── polish.css            every style fix in this pass, loaded last
+├── manifest.webmanifest  install metadata
+├── app-logos/ brand/     dock icons, app icon, social image
+├── media/
+│   ├── hero.jpg          the 2:3 lock screen portrait
+│   ├── photos/ thumbs/   Photos app, full size and grid
+│   ├── reels/ tours/     short MP4s with JPEG posters
+│   └── wallpapers/       desktop and phone video wallpapers + stills
+├── next/static/          the compiled Next.js app (chunks, css, Geist fonts)
+└── making-of/            the scroll-through story of this pass
+    ├── index.html        one self-contained file, built with Stageshow
+    ├── notes/            these notes as a web page
+    ├── src/              the scene source (React + the Stageshow kit)
+    └── media/            stills and GIFs used here
+</code></pre>
+<h2 id="12-how-the-making-of-page-works">12. How the making-of page works</h2>
+<p>The <a href="../">making-of page</a> tells this same story as nine full-screen
+scenes, one claim per screen, each proven inside a miniature product UI rather than a paragraph. It&#39;s built with
+<a href="https://github.com/benjitaylor/skills/tree/main/stageshow">Stageshow</a>, a React kit for faux product demos.</p>
+<pre><code>  ┌─ scene (100svh, scroll-snap-align: start) ───────────────────────────────────────┐
+  │                                                                                   │
+  │   02                         ┌─ &lt;Stage width=640 height=440 play=&quot;once&quot;&gt; ──────┐  │
+  │   Then React threw           │  ┌─ &lt;Window title=&quot;Performance&quot;&gt; ────────────┐  │  │
+  │   the page away.             │  │  HTML      ██████                     │  │  │
+  │                              │  │  Hydrate         ███      ┌──────────┐│  │  │
+  │   110 ms after load,         │  │  Re-render          ███   │ 180      ││  │  │  ◀ satellite
+  │   error #418 fired…          │  │  Error #418               │ thrown   ││  │  │    straddles
+  │                              │  └───────────────────────────│ away     │┘  │  │    the edge
+  │   headline + one line        │      script: a.set({step}) ×4 └──────────┘   │  │
+  │                              └────────────────────────────────────────────────┘  │
+  └───────────────────────────────────────────────────────────────────────────────────┘
+</code></pre>
+<p><strong>A stage is a design-size canvas.</strong> Each scene is drawn at 640 × 440 and scaled to its column, up to 2× with
+<code>data-ss-fill</code>, so type and spacing are designed once at true size. Under 560 px wide, each stage swaps to a
+<em>compact</em> design at 358 px. That&#39;s a second composition with tighter crops and moved satellites, not the wide one
+squeezed.</p>
+<p><strong>The story is a script, not CSS keyframes.</strong> Every scene&#39;s motion is an async function over an <code>Act</code>:</p>
+<pre><code class="language-ts">async function hydScript(a: Act&lt;{ step: number }&gt;) {
+  for (let i = 1; i &lt;= 4; i++) {
+    await a.wait(i === 1 ? 600 : 850)   // reading time between beats
+    await a.set({ step: i })            // HTML → hydrate → #418 → re-render + count
+  }
+}
+</code></pre>
+<p><code>set</code> changes scene state, React re-renders, and the kit&#39;s motion parts handle the frames. <code>Count</code> rolls 0 → 180
+digit by digit, <code>Roll</code> animates only the changed span of <code>Tue → Wed</code>, <code>Collapse</code> opens the console row so the
+rows below move with it, and <code>Code</code> streams lines in without reflowing. The one cursor (scene 5) moves to a
+measured target, <code>a.move(&#39;contain&#39;)</code>, never a hard-coded coordinate. So it still lands on the button in the
+compact layout.</p>
+<p><strong>Every scene has a poster.</strong> <code>play=&quot;once&quot;</code> runs the script the first time the stage scrolls into view and then
+holds the ending. With <code>prefers-reduced-motion</code>, or before scripts run, the stage shows its <code>poster</code> state
+instead: the finished frame, with the result on screen (the 180, the green checks, the rolled date). A screenshot
+of the page tells the whole story without motion.</p>
+<p><strong>Real pixels inside fake chrome.</strong> The windows, phone frames, status bars and notifications come from the kit&#39;s
+geometry. What&#39;s <em>inside</em> them is the product: stills of the live site captured with the same screencast
+pipeline, the real hero photo, real dock icons, real thumbnails, and every number from section 9. The calendar
+scene rolls to the <em>reader&#39;s</em> date, computed when the page loads, which is the whole point of section 4.</p>
+<p><strong>One file.</strong> Vite plus <code>vite-plugin-singlefile</code> inline the React app, the kit and all CSS into a single
+<code>index.html</code> (about 450 KB, 118 KB gzipped). Images stay external, and fonts come from the portfolio&#39;s own Geist
+files one folder up. Nothing to build on the server, same as the site it describes.</p>
+<hr>
+<h2 id="credits">Credits</h2>
+<p>The <a href="../">making-of page</a> is nine scroll-snapped scenes of miniature
+product UI. It was built with <strong><a href="https://github.com/benjitaylor/skills/tree/main/stageshow">Stageshow</a></strong> by Benji
+Taylor (MIT): a React kit for faux product demos with real window and phone geometry, a scripted <code>Act</code> timeline,
+and a cursor that only moves when something causes it to. The scene source is in
+<a href="https://github.com/saitec/5aitec/tree/main/making-of/src"><code>making-of/src</code></a>. Every image inside the scenes is the real site, captured from the live build.</p>
+<p align="center"><sub>Built by Sai · <a href="https://x.com/5aitec">@5aitec</a></sub></p>
+</article>
+</body></html>

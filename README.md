@@ -4,6 +4,8 @@
 
 <h1 align="center">5aitec</h1>
 
+<p align="center"><b>Hosted version:</b> <a href="https://saitec.github.io/5aitec/">saitec.github.io/5aitec</a></p>
+
 <p align="center">
   <b>A portfolio that boots like a phone.</b><br/>
   A static Next.js export dressed as an operating system: lock screen, desktop, dock, apps.<br/><br/>
